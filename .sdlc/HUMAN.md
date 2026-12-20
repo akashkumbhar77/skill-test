@@ -4,10 +4,10 @@
 - **Question:** `docs/` and everything in it belongs to root, but agents run as `admin`, so they cannot create
   `docs/process/spike-results.md`. May ownership be given to `admin`?
 - **Options:** (a) run `sudo chown -R admin:admin /home/admin/skill-test/docs`; (b) if `docs/` is meant to stay
-  read-only, run `sudo install -d -o admin -g admin /home/admin/skill-test/docs/process`; (c) move the form
-  elsewhere and change the path in the PRD (sections 8 and 9), this file and the F-00 design and task.
+  read-only, run `sudo install -d -o admin -g admin /home/admin/skill-test/docs/process`. Moving the form is not
+  offered: PRD lines 150 and 158 put it in `docs/process/`, and `docs/PRD.md` is root-owned too.
 - **Recommendation:** (a), or (b) if the PRD and architecture files are protected on purpose.
-- **Then:** set F-00-T02 to `status: todo` and remove `blocked_reason`.
+- **Then:** run `python3 scripts/run_pipeline.py resolve F-00-T02`, then `go` or `build`.
 - **Waits on it:** F-00-T02, and so the F-00 review.
 
 ## F-00: browser go/no-go (human-verified, after F-00-T02)
@@ -27,3 +27,10 @@
 - **Options:** (a) 15, the go/no-go floor; (b) a higher value chosen from the spike's measurement.
 - **Recommendation:** (b), about 80% of the measured gen/s, never below 15, to leave room for UI and stats.
 - **Waits on it:** no F-00 task. F-07 acceptance.
+
+## `[tool.pyright]` in `pyproject.toml`: did you add it?
+- **Question:** commit 068004b added `[tool.pyright]` (`venvPath`, `venv`). No task asks for it. Did you add it for
+  your editor?
+- **Options:** (a) keep it; (b) remove it in a separate change.
+- **Recommendation:** (a) if you added it, otherwise (b).
+- **Waits on it:** nothing.
