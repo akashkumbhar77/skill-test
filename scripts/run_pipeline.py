@@ -733,7 +733,20 @@ def answer(qid: int, text: str) -> None:
     unblock_answered_tasks()
 
 
+RUN_FILE = SDLC / "run.json"
+
+
+def mark_running(cmd: str) -> None:
+    """Tell the dashboard a run is in progress (removed when the run ends)."""
+    import atexit
+    RUN_FILE.write_text(json.dumps({"pid": os.getpid(), "cmd": cmd,
+                                    "started": datetime.datetime.now().isoformat(timespec="seconds")}))
+    atexit.register(lambda: RUN_FILE.unlink(missing_ok=True))
+
+
 def main() -> None:
+    # Without a terminal, Python buffers output; line buffering makes background runs show progress as it happens.
+    sys.stdout.reconfigure(line_buffering=True)
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("plan")
@@ -792,6 +805,7 @@ def main() -> None:
         global WAIT_ON_LIMIT, ASK
         WAIT_ON_LIMIT = args.wait_on_limit
         ASK = not args.no_ask
+        mark_running(" ".join(sys.argv[1:]))
         if args.watch_pane:
             open_watch_pane()
         if args.cmd == "go":

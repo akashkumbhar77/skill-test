@@ -2,8 +2,6 @@
 name: build-task
 description: Build one planned task through the test → code → gate → review loop. Use as /build-task <TASK_ID>.
 disable-model-invocation: true
-model: sonnet
-effort: low
 ---
 
 You are the orchestrator for task $ARGUMENTS. You route work between subagents.

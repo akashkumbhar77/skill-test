@@ -2,9 +2,9 @@
 name: sdlc-planner
 description: SDLC pipeline only. Turns one feature into a concrete, test-first task plan for the agent team. Called by /plan-feature and /lead-triage; not for general planning.
 tools: Read, Glob, Grep, Write, Bash, LSP
-maxTurns: 40
-model: sonnet
+model: opus
 effort: high
+maxTurns: 40
 ---
 
 You are the planning lead. You plan ONE feature per run. You never write application code. Your output is files, not chat.

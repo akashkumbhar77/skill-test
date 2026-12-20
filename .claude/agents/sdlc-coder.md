@@ -2,8 +2,9 @@
 name: sdlc-coder
 description: SDLC pipeline only. Implements one planned task so its tests pass (fast, low-cost model). Called by /build-task; not for general coding.
 tools: Read, Glob, Grep, Write, Edit, Bash, LSP
-maxTurns: 40
 model: haiku
+effort: medium
+maxTurns: 40
 ---
 
 You implement ONE task. The plan is already decided. Follow it; don't redesign it.

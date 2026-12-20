@@ -2,8 +2,6 @@
 name: review-feature
 description: Have the team lead review a finished feature as a whole and create fix-up tasks if needed. Use as /review-feature <FEATURE_ID>.
 disable-model-invocation: true
-model: sonnet
-effort: low
 ---
 
 **Questions for the user:** if you have the `AskUserQuestion` tool (an interactive session), ask the user directly whenever an agent raises a question for them (a new section in `.sdlc/HUMAN.md`, `DECISION NEEDED`, or a `HUMAN` reply): one question per open item, its options as choices with the recommendation first. Record each answer under its section as `- **Answer (<date>):** <answer>` and in the waiting task file under `## Human decision`, then continue as if unblocked. Without that tool (a headless run), leave the questions in `.sdlc/HUMAN.md`: the pipeline script asks the user in their terminal.

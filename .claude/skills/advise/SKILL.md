@@ -2,8 +2,6 @@
 name: advise
 description: Ask the Opus advisor to review a struggling plan, task or feature and write suggestions. Use as /advise PLAN <FEATURE_ID>, /advise TASK <TASK_ID>, /advise FEATURE <FEATURE_ID>.
 disable-model-invocation: true
-model: sonnet
-effort: low
 ---
 
 **Every delegation below means: run that agent and wait for it.** Each step needs the previous one's report, so never continue, poll or check files while a subagent runs: wait for its report, then go on. Phrase each call to yourself as "run the <agent> agent and wait for it". If one starts in the background anyway, just wait for its report; don't start the next step or open its output files early.

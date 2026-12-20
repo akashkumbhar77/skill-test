@@ -26,3 +26,5 @@ build/
 .sdlc/tasks/*.human
 .sdlc/advice/*.count
 .sdlc/advice/*.requested
+
+.sdlc/run.json

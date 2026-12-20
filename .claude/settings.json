@@ -28,7 +28,8 @@
       "Bash(python3 scripts/run_pipeline.py:*)",
       "Bash(python3 scripts/set_profile.py:*)",
       "Bash(python3 scripts/scope_tools.py:*)",
-      "Bash(tail -n 25 .sdlc/logs/live.log)"
+      "Bash(tail -n 25 .sdlc/logs/live.log)",
+      "Bash(python3 scripts/dashboard.py:*)"
     ],
     "deny": [
       "Read(./.env)",

@@ -1,8 +1,8 @@
 ---
 name: sdlc
-description: Run and steer the SDLC agent team from inside Claude Code. /sdlc (status and next step), /sdlc go, /sdlc ask, /sdlc status, /sdlc usage, /sdlc log, /sdlc approve|reject|resolve <task>, /sdlc profile <lean|standard|thorough>, /sdlc scope, /sdlc help.
+description: Run and steer the SDLC agent team from inside Claude Code. /sdlc (status and next step), /sdlc go, /sdlc ask, /sdlc dashboard, /sdlc status, /sdlc usage, /sdlc log, /sdlc approve|reject|resolve <task>, /sdlc profile <lean|standard|thorough>, /sdlc scope, /sdlc help.
 disable-model-invocation: true
-argument-hint: "[go [--from F-xx] [--max-tasks N] | ask | status | usage | log | approve T | reject T why | resolve T | profile P | scope | help]"
+argument-hint: "[go [--from F-xx] [--max-tasks N] | ask | dashboard | status | usage | log | approve T | reject T why | resolve T | profile P | scope | help]"
 model: sonnet
 effort: low
 ---
@@ -20,10 +20,11 @@ else `/sdlc go` if anything is left to build, else "Roadmap complete."
 
 ## `go` (optionally `--from F-xx`, `--max-tasks N`): build hands-free
 1. Run `P pending`. If questions block tasks, do the "ask" section first (they'd stop the run anyway).
-2. Start the engine **in the background** with the Bash tool's background option:
+2. Start the dashboard in the background if it isn't running (`python3 scripts/dashboard.py`; it exits at once if
+   it already is), then start the engine **in the background** with the Bash tool's background option:
    `P go --no-ask --wait-on-limit <the user's --from / --max-tasks, if any>`
-   Tell the user in one line that it's running, and that `/sdlc log` shows what the agents are doing, or `/tasks` the
-   run's progress. Then end your turn. **Don't poll, sleep, tail logs or check files while it runs**: every check
+   Tell the user in one line that it's running and they can watch it live at http://localhost:8765 (VS Code forwards
+   the port over SSH; Ports tab → open in browser, or "Preview in Editor"). Then end your turn. **Don't poll, sleep, tail logs or check files while it runs**: every check
    re-reads this conversation and costs usage. You'll be notified when it finishes.
 3. When it finishes, read the end of its output and report in 2–4 lines: what was built, and why it stopped
    (done / waiting on the user / usage limit / an error).
@@ -42,6 +43,12 @@ Run `P pending` (JSON). Then:
   Approve / Reject / Later. Approve → `P approve <task>`. Reject → ask what's wrong (free text), then
   `P reject <task> "<reason>"`.
 Finish with one line: what's unblocked, and `/sdlc go` if there's work to build.
+
+## `dashboard`: the live view
+Start `python3 scripts/dashboard.py` with the Bash tool's background option (it exits at once if already running).
+Tell the user: open http://localhost:8765 (over SSH, VS Code's Ports tab forwards port 8765: open it in the browser,
+or right-click → Preview in Editor to keep it inside VS Code). It shows the roadmap with each task's status, which
+task is being worked on, the agents' live activity, cost, and anything waiting on them. It costs no tokens.
 
 ## `log`: what the agents are doing
 Run `tail -n 25 .sdlc/logs/live.log` and show it as is, in a code block. Nothing else.

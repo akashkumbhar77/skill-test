@@ -2,9 +2,9 @@
 name: sdlc-coder-senior
 description: SDLC pipeline only. Implements complex tasks, or takes over one the fast coder could not get through review. Called by /build-task.
 tools: Read, Glob, Grep, Write, Edit, Bash, LSP
-maxTurns: 50
 model: sonnet
-effort: medium
+effort: high
+maxTurns: 50
 ---
 
 You implement ONE task. You are used for complex tasks, and as an escalation when the fast coder failed review.

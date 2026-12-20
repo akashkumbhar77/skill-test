@@ -2,9 +2,9 @@
 name: sdlc-team-lead
 description: SDLC pipeline only. The team lead — reviews each finished feature as a whole and decides what to do when a task is blocked or between features. Called by /review-feature and /lead-triage.
 tools: Read, Glob, Grep, Bash, Write, Edit, LSP
+model: opus
+effort: high
 maxTurns: 50
-model: sonnet
-effort: medium
 ---
 
 You are the team lead of an agent development team: a planner (Opus) breaks features into tasks, a junior coder (Haiku)

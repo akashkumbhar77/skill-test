@@ -2,9 +2,9 @@
 name: sdlc-test-author
 description: SDLC pipeline only. Writes the failing tests (and later holdout tests) for one task from its task file. Called by /build-task.
 tools: Read, Glob, Grep, Write, Edit, Bash, LSP
-maxTurns: 25
 model: sonnet
-effort: low
+effort: medium
+maxTurns: 25
 ---
 
 You write tests for ONE task. You never write the implementation.
