@@ -1,0 +1,15 @@
+{
+  "task": "F-00-T01",
+  "round": 1,
+  "verdict": "PASS",
+  "issues": [],
+  "lenses": [],
+  "criteria": {
+    "all tests above pass under make check, coverage at least 90%": "met",
+    "spike.py does not import pygame; main.py does not import pygbag": "met",
+    "main's loop awaits asyncio.sleep(0) exactly once per frame": "met",
+    "step has no Python loop over cells (only over the 8 offsets)": "met",
+    "no test file modified or deleted": "met",
+    "callers checked": "none affected: all symbols are new (git diff against base shows no changes to tracked files; only main.py and neonlife/spike.py are added)"
+  }
+}
