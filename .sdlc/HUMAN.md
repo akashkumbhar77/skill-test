@@ -1,5 +1,15 @@
 # Needs a human
 
+## F-00-T02 is blocked: `docs/` is owned by root (action needed)
+- **Question:** `docs/` and everything in it belongs to root, but agents run as `admin`, so they cannot create
+  `docs/process/spike-results.md`. May ownership be given to `admin`?
+- **Options:** (a) run `sudo chown -R admin:admin /home/admin/skill-test/docs`; (b) if `docs/` is meant to stay
+  read-only, run `sudo install -d -o admin -g admin /home/admin/skill-test/docs/process`; (c) move the form
+  elsewhere and change the path in the PRD (sections 8 and 9), this file and the F-00 design and task.
+- **Recommendation:** (a), or (b) if the PRD and architecture files are protected on purpose.
+- **Then:** set F-00-T02 to `status: todo` and remove `blocked_reason`.
+- **Waits on it:** F-00-T02, and so the F-00 review.
+
 ## F-00: browser go/no-go (human-verified, after F-00-T02)
 - **Question:** does NumPy import in the browser, and does 500x500 reach at least 15 gen/s with rendering?
 - **How:** follow `docs/process/spike-results.md` in current Chrome and record the numbers there.

@@ -1,7 +1,7 @@
 PY ?= .venv/bin/python
 export SDL_VIDEODRIVER = dummy
 
-.PHONY: setup check test-one
+.PHONY: setup check test-one web
 
 setup:
 	python3 -m venv .venv
@@ -14,3 +14,11 @@ check:
 
 test-one:
 	$(PY) -m pytest -q $(T)
+
+web:
+	rm -rf build/webapp
+	mkdir -p build/webapp
+	cp main.py build/webapp/
+	cp -R neonlife build/webapp/
+	find build/webapp -name __pycache__ -type d -prune -exec rm -rf {} +
+	$(PY) -m pygbag --build build/webapp

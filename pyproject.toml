@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = ["numpy", "pygame-ce"]
 
 [project.optional-dependencies]
-dev = ["hypothesis", "mypy", "pytest", "pytest-cov", "ruff"]
+dev = ["hypothesis", "mypy", "pygbag==0.9.3", "pytest", "pytest-cov", "ruff"]
 
 [build-system]
 requires = ["setuptools>=69"]
@@ -40,3 +40,7 @@ omit = ["neonlife/render.py", "neonlife/ui.py", "neonlife/input.py"]
 [tool.coverage.report]
 fail_under = 90
 show_missing = true
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
