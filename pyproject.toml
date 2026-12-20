@@ -26,7 +26,8 @@ select = ["E", "F", "W", "I", "UP", "B"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["neonlife", "tests"]
+files = ["."]
+exclude = ["^\\.venv/", "^\\.claude/", "^scripts/", "^build/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
