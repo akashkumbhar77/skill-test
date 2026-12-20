@@ -10,6 +10,7 @@
 - **Then:** run `python3 scripts/run_pipeline.py resolve F-00-T02`, then `go` or `build`.
 - **Waits on it:** F-00-T02, and so the F-00 review.
 - Answer : a
+- **Answer (2026-12-20):** (a): docs/ is now owned by admin (verified: docs/process/spike-results.md exists, admin:admin).
 
 ## F-00: browser go/no-go (human-verified, after F-00-T02)
 - **Question:** does NumPy import in the browser, and does 500x500 reach at least 15 gen/s with rendering?
@@ -22,12 +23,14 @@
   (c) ship desktop first.
 - **Recommendation:** if NumPy imports but is slow, (a). If NumPy does not import, (c), then measure (b) later.
 - **Waits on it:** no F-00 task. F-07.
+- **Answer (2026-12-20):** If no-go: NumPy imports but slow -> smaller browser world; NumPy does not import -> ship desktop first, measure a pure-Python backend later.
 
 ## D2: browser gen/s target (NFR-04)
 - **Question:** what gen/s target does the browser build commit to?
 - **Options:** (a) 15, the go/no-go floor; (b) a higher value chosen from the spike's measurement.
 - **Recommendation:** (b), about 80% of the measured gen/s, never below 15, to leave room for UI and stats.
 - **Waits on it:** no F-00 task. F-07 acceptance.
+- **Answer (2026-12-20):** Target about 80% of the spike's measured gen/s, never below 15.
 
 ## `[tool.pyright]` in `pyproject.toml`: did you add it?
 - **Question:** commit 068004b added `[tool.pyright]` (`venvPath`, `venv`). No task asks for it. Did you add it for
@@ -35,3 +38,4 @@
 - **Options:** (a) keep it; (b) remove it in a separate change.
 - **Recommendation:** (a) if you added it, otherwise (b).
 - **Waits on it:** nothing.
+- **Answer (2026-12-20):** Keep [tool.pyright].

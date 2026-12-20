@@ -1,0 +1,14 @@
+{
+  "feature": "F-00",
+  "round": 1,
+  "verdict": "PASS",
+  "issues": [],
+  "lenses": [],
+  "criteria": {
+    "make check": "pass (24 tests); no e2e target in the Makefile",
+    "pygbag bundle build": "make web exits 0; apk holds only main.py, neonlife/__init__.py, neonlife/spike.py; sizes and CPython 3.12 match Build facts",
+    "design": "spike kernel in neonlife/spike.py (uint8 ages, toroidal, cap 255), one generation per frame, 500x500 at 1 px per cell, web stages only main.py and neonlife/, ruff/mypy stay on 3.12",
+    "human-verified items": "results fields empty; go/no-go and D2 measurement not marked",
+    "browser runtime": "not verified here; only the human run in docs/process/spike-results.md can"
+  }
+}
