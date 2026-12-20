@@ -1,3 +1,4 @@
 time	step	turns	est_cost_usd	by_model
 2026-12-20 15:54	/build-task F-00-T02	7	0.141	claude-sonnet-5-5=0.133,claude-haiku-5-5=0.008
 2026-12-20 15:56	/lead-triage F-00-T02	4	0.384	claude-sonnet-5-5=0.204,claude-opus-5-5=0.180
+2026-12-20 15:58	/lead-triage F-00-T02	8	0.547	claude-sonnet-5-5=0.183,claude-opus-5-5=0.364
