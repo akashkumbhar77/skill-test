@@ -25,7 +25,11 @@ Usage:
   python3 scripts/run_pipeline.py status                  # where things stand
   python3 scripts/run_pipeline.py approve F-02-T03          # you reviewed a gated task: mark it done
   python3 scripts/run_pipeline.py reject F-02-T03 "why"     # send it back; the team lead turns your feedback into a fix
-  python3 scripts/run_pipeline.py resolve F-02-T04          # you answered its question (in the task file): retry it
+  python3 scripts/run_pipeline.py resolve F-02-T04          # you fixed what blocked it: retry it
+  python3 scripts/run_pipeline.py ask                     # answer open questions and pending reviews right here
+
+Questions and reviews are asked in the terminal as soon as they block something (add --no-ask for runs nobody is
+watching); answers are recorded in .sdlc/HUMAN.md and the waiting task's file, and the task goes back in the queue.
 
 Tasks waiting on you (awaiting_review, or a question in .sdlc/HUMAN.md) never stop the run: the pipeline keeps
 building everything that doesn't depend on them, and lists them for you at the end.
@@ -51,7 +55,9 @@ WAIT_ON_LIMIT = False         # set by --wait-on-limit: sleep through usage-limi
 LIMIT_RETRY_MINUTES = float(os.environ.get("SDLC_LIMIT_RETRY_MINUTES", "20"))
 LIMIT_MAX_WAIT_HOURS = 8
 MAX_FEATURE_REVIEWS = 3       # first review + 2 rounds of fix-ups, then a human decides
-NO_REVIEW_FEATURES = {"F-00"}  # maintenance tasks from checkpoints have no design to review against
+NO_REVIEW_FEATURES = {"F-M"}  # maintenance tasks (F-M-Txx) from team-lead checkpoints have no design to review
+ASK = True                     # ask the user in the terminal (set False by --no-ask or when there's no terminal)
+HUMAN = SDLC / "HUMAN.md"
 FINISHED = {"done", "superseded"}
 
 
@@ -261,9 +267,9 @@ def feature_complete(fid: str, tasks: dict) -> bool:
 
 def stop_for_human(reason: str) -> bool:
     print(f"\nSTOP — needs you: {reason}")
-    human = SDLC / "HUMAN.md"
-    if human.exists():
-        print(f"See {human.relative_to(ROOT)}:\n" + human.read_text()[-1500:])
+    open_qs = [q for q in questions() if not q["answered"]]
+    if open_qs:
+        print(f"Open questions in {HUMAN.relative_to(ROOT)}: " + "; ".join(q["title"] for q in open_qs))
     return False
 
 
@@ -274,6 +280,162 @@ def waits_on_human(tid: str) -> bool:
 def park_for_human(tid: str, why: str) -> None:
     (TASKS / f"{tid}.human").write_text(why + "\n")
     print(f"  parked for you: {tid} — {why}")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Questions for the user. Agents write them to .sdlc/HUMAN.md in this format (one "## " section each):
+#   ## <short title>
+#   - **Question:** …
+#   - **Options:** (a) …; (b) …
+#   - **Recommendation:** …
+#   - **Waits on it:** F-02-T03 (task IDs), or "nothing"
+# The script asks them in the terminal and appends "- **Answer (date):** …" to the section.
+# ---------------------------------------------------------------------------------------------------------------
+TASK_ID = re.compile(r"\bF-[A-Z0-9]+-T\d+\b")
+
+
+def questions() -> list[dict]:
+    if not HUMAN.exists():
+        return []
+    out = []
+    for block in re.split(r"(?m)^(?=## )", HUMAN.read_text()):
+        if not block.startswith("## "):
+            continue
+        fields = dict(re.findall(r"(?m)^- \*\*([^*:]+?)(?: \([^)]*\))?:\*\*\s*(.*(?:\n(?!- \*\*|## ).*)*)", block))
+        out.append({
+            "title": block.splitlines()[0][3:].strip(),
+            "block": block,
+            "fields": {k.strip(): " ".join(v.split()) for k, v in fields.items()},
+            "answered": "Answer" in fields,
+            "waits": TASK_ID.findall(fields.get("Waits on it", "")),
+        })
+    return out
+
+
+def can_ask() -> bool:
+    return ASK and sys.stdin.isatty()
+
+
+def record_answer(q: dict, answer: str) -> None:
+    text = HUMAN.read_text()
+    block = q["block"].rstrip("\n")
+    stamp = datetime.date.today().isoformat()
+    text = text.replace(block, block + f"\n- **Answer ({stamp}):** {answer}", 1)
+    HUMAN.write_text(text)
+    for tid in q["waits"]:
+        path = TASKS / f"{tid}.md"
+        if path.exists():
+            with path.open("a") as f:
+                f.write(f"\n## Human decision ({stamp})\n- {q['title']}: {answer}\n")
+
+
+def ask_question(q: dict) -> str | None:
+    """Ask one question in the terminal. Returns the answer, or None if skipped."""
+    f = q["fields"]
+    print(f"\n❓ {q['title']}")
+    for key in ("Question", "Options", "Recommendation", "Waits on it"):
+        if f.get(key):
+            print(f"   {key}: {f[key]}")
+    tasks = load_tasks()
+    if any(tasks.get(t, {}).get("blocked_reason") == "environment" for t in q["waits"]):
+        print("   ⚠ This needs you to do something first (e.g. run the command above). Do it, then answer.")
+    rec = f.get("Recommendation", "")
+    hint = "Enter = recommendation, " if rec else ""
+    try:
+        reply = input(f"   Your answer ({hint}'s' = skip for now): ").strip()
+    except EOFError:
+        return None
+    if reply.lower() == "s" or (not reply and not rec):
+        return None
+    answer = reply or f"Go with the recommendation: {rec}"
+    if re.fullmatch(r"\(?[a-z]\)?", reply.lower()):
+        answer = f"Option {reply.strip('()').lower()}"
+    record_answer(q, answer)
+    print("   ✔ recorded")
+    return answer
+
+
+def ask_open_questions(for_task: str | None = None, only_blocking: bool = False) -> int:
+    """Ask the open questions (those a task waits on, or all). Unblocks tasks whose questions are all answered.
+    Returns how many were answered."""
+    if not can_ask():
+        return 0
+    answered = 0
+    for q in questions():
+        if q["answered"]:
+            continue
+        if for_task and for_task not in q["waits"]:
+            continue
+        if only_blocking and not q["waits"]:
+            continue
+        if ask_question(q):
+            answered += 1
+    if answered:
+        unblock_answered_tasks()
+    return answered
+
+
+def unblock_answered_tasks() -> None:
+    """A parked task whose questions are all answered goes back into the queue."""
+    open_waits = {t for q in questions() if not q["answered"] for t in q["waits"]}
+    for tid, meta in load_tasks().items():
+        if meta.get("status") == "blocked" and waits_on_human(tid) and tid not in open_waits:
+            resolve(tid, quiet=True)
+            print(f"   → {tid} is back in the queue")
+
+
+def ask_reviews() -> int:
+    """Offer each task waiting for human review: approve, reject with a reason, or skip."""
+    if not can_ask():
+        return 0
+    done = 0
+    queue = (SDLC / "REVIEW_QUEUE.md").read_text() if (SDLC / "REVIEW_QUEUE.md").exists() else ""
+    for tid, meta in load_tasks().items():
+        if meta.get("status") != "awaiting_review":
+            continue
+        line = next((l for l in queue.splitlines() if tid in l), "")
+        print(f"\n🔍 {tid} waits for your review. {line}")
+        print(f"   Look at it with: git log --oneline --grep '{tid}'  then  git show <commit>")
+        try:
+            reply = input("   a = approve, r = reject, s = skip for now: ").strip().lower()
+        except EOFError:
+            return done
+        if reply == "a":
+            approve(tid)
+            done += 1
+        elif reply == "r":
+            why = input("   What's wrong? ").strip() or "Rejected by reviewer"
+            reject(tid, why)
+            done += 1
+    return done
+
+
+def project_writable() -> list[str]:
+    """Paths in the project the current user can't write (the agents run as this user)."""
+    skip = {".git", ".venv", "venv", "node_modules", "graphify-out", "__pycache__"}
+    bad = []
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in skip]
+        for name in [*dirnames, *filenames]:
+            p = Path(dirpath) / name
+            if not os.access(p, os.W_OK):
+                bad.append(str(p.relative_to(ROOT)))
+        if len(bad) >= 10:
+            break
+    if not os.access(ROOT, os.W_OK):
+        bad.insert(0, ".")
+    return bad
+
+
+def commit_outside_changes(tid: str) -> None:
+    """Commit changes made outside the pipeline separately, so a task's commit holds only that task's work."""
+    out = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout
+    paths = [l[3:] for l in out.splitlines() if l and not l[3:].startswith(".sdlc/")]
+    if paths:
+        subprocess.run(["git", "add", "-A"], cwd=ROOT, capture_output=True)
+        subprocess.run(["git", "commit", "-q", "-m", f"Changes made outside the pipeline, before {tid}"],
+                       cwd=ROOT, capture_output=True)
+        print(f"  committed {len(paths)} change(s) made outside the pipeline separately, before {tid}")
 
 
 PLAN_ADVICE_AFTER_CLARIFICATIONS = 3
@@ -305,8 +467,12 @@ def handle_blocked(tid: str) -> bool:
     counter(count_file, bump=True)
     reply = claude(f"/lead-triage {tid}")
     print(f"  lead: {reply}")
-    if reply.startswith("HUMAN"):
-        park_for_human(tid, "the team lead needs a decision (see .sdlc/HUMAN.md)")
+    meta = load_tasks().get(tid, {})
+    waiting = [q for q in questions() if not q["answered"] and tid in q["waits"]]
+    if meta.get("status") == "blocked" and (reply.startswith("HUMAN") or meta.get("blocked_reason") or waiting):
+        park_for_human(tid, "waits on your answer to a question")
+        if ask_open_questions(for_task=tid):
+            return True
     return True
 
 
@@ -349,6 +515,7 @@ def build(only: str | None, max_tasks: int | None = None) -> tuple[str, int]:
             return "max", built
         if tid:
             built += 1
+            commit_outside_changes(tid)
             print(f"→ {tid}")
             print(f"  {claude(f'/build-task {tid}')}")
             maybe_advise_plan(tasks[tid].get("feature", ""))
@@ -366,12 +533,14 @@ def build(only: str | None, max_tasks: int | None = None) -> tuple[str, int]:
         review = [t for t, m in tasks.items() if m.get("status") == "awaiting_review"]
         parked = [t for t, m in tasks.items() if m.get("status") == "blocked" and waits_on_human(t)]
         waiting = [t for t, m in tasks.items() if m.get("status") == "todo"]
+        if (review and ask_reviews()) or (parked and ask_open_questions(only_blocking=True)):
+            continue
         if review or parked:
             print("\nPaused — everything else that could be built is done. Waiting on you:")
             for t in review:
                 print(f"  review   {t}  (see .sdlc/REVIEW_QUEUE.md; then: approve {t}  or  reject {t} \"why\")")
             for t in parked:
-                print(f"  decide   {t}  ({(TASKS / f'{t}.human').read_text().strip()}; then: resolve {t})")
+                print(f"  decide   {t}  ({(TASKS / f'{t}.human').read_text().strip()}; run `ask` to answer)")
             if waiting:
                 print(f"  blocked behind those: {' '.join(waiting)}")
             return "waiting", built
@@ -395,6 +564,11 @@ def roadmap() -> list[str]:
 def go(start: str | None, max_tasks: int | None) -> None:
     """The whole roadmap, hands-free: plan each feature just before building it, build it, review it, move on.
     Stops only when something needs you (a review, a decision), a task limit is reached, or the roadmap is done."""
+    bad = project_writable()
+    if bad:
+        stop_for_human("the agents can't write to: " + ", ".join(bad[:10]) +
+                       f". Fix ownership first, e.g. sudo chown -R $USER {ROOT}")
+        return
     features = roadmap()
     if start:
         if start not in features:
@@ -417,9 +591,23 @@ def go(start: str | None, max_tasks: int | None) -> None:
             if why == "done":
                 stop_for_human(f"{fid} finished building but hasn't passed its feature review.")
             print(f"\nStopped in {fid}. Fix what's listed above, then run `go` again: it picks up where it left off.")
+            ask_remaining()
             return
         print(f"✓ {fid} complete\n")
     print("\nRoadmap complete: every feature in docs/prd/INDEX.md is built and passed review.")
+    ask_remaining()
+
+
+def ask_remaining() -> None:
+    """At the end of a run, offer the open questions that don't block anything yet."""
+    rest = [q for q in questions() if not q["answered"]]
+    if rest and can_ask():
+        try:
+            yes = input(f"\n{len(rest)} open question(s) don't block anything yet. Answer now? [y/N] ").strip().lower()
+        except EOFError:
+            return
+        if yes == "y":
+            ask_open_questions()
 
 
 def status() -> None:
@@ -465,13 +653,14 @@ def reject(tid: str, why: str) -> None:
     print(f"{tid} sent back. The team lead will turn your feedback into a fix on the next `go` or `build`.")
 
 
-def resolve(tid: str) -> None:
+def resolve(tid: str, quiet: bool = False) -> None:
     path = set_status(tid, "todo")
     text = re.sub(r"^blocked_reason: .*\n", "", path.read_text(), flags=re.M)
     path.write_text(text)
     (TASKS / f"{tid}.human").unlink(missing_ok=True)
     (TASKS / f"{tid}.triages").unlink(missing_ok=True)
-    print(f"{tid} is back in the queue. Make sure your answer is in its task file (Notes / decisions). Run `go` or `build`.")
+    if not quiet:
+        print(f"{tid} is back in the queue. Run `go` or `build`.")
 
 
 def usage() -> None:
@@ -519,6 +708,31 @@ def open_watch_pane() -> None:
               "  python3 scripts/run_pipeline.py watch\n")
 
 
+def pending_json() -> None:
+    """Open questions and tasks awaiting review, as JSON, for /sdlc to ask through Claude Code's question prompt."""
+    tasks = load_tasks()
+    qs = [{"id": i, "title": q["title"], **{k.lower().replace(" ", "_"): v for k, v in q["fields"].items()},
+           "waits": q["waits"],
+           "needs_action_first": any(tasks.get(t, {}).get("blocked_reason") == "environment" for t in q["waits"])}
+          for i, q in enumerate(questions(), 1) if not q["answered"]]
+    queue = (SDLC / "REVIEW_QUEUE.md").read_text() if (SDLC / "REVIEW_QUEUE.md").exists() else ""
+    reviews = [{"task": t, "info": next((l for l in queue.splitlines() if t in l), "")}
+               for t, m in tasks.items() if m.get("status") == "awaiting_review"]
+    print(json.dumps({"questions": qs, "reviews": reviews}, indent=2))
+
+
+def answer(qid: int, text: str) -> None:
+    """Record an answer to question number qid (from `pending --json`) and unblock tasks that waited on it."""
+    qs = questions()
+    if not 1 <= qid <= len(qs):
+        sys.exit(f"no question #{qid}")
+    if qs[qid - 1]["answered"]:
+        sys.exit(f"question #{qid} is already answered")
+    record_answer(qs[qid - 1], text)
+    print(f"Recorded answer to: {qs[qid - 1]['title']}")
+    unblock_answered_tasks()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -529,13 +743,20 @@ def main() -> None:
     b.add_argument("--max-tasks", type=int)
     b.add_argument("--watch-pane", action="store_true")
     b.add_argument("--wait-on-limit", action="store_true")
+    b.add_argument("--no-ask", action="store_true")
     g = sub.add_parser("go")
     g.add_argument("--from", dest="start")
     g.add_argument("--max-tasks", type=int)
     g.add_argument("--watch-pane", action="store_true")
     g.add_argument("--wait-on-limit", action="store_true")
+    g.add_argument("--no-ask", action="store_true")
     sub.add_parser("status")
     sub.add_parser("usage")
+    sub.add_parser("ask")
+    sub.add_parser("pending")
+    a = sub.add_parser("answer")
+    a.add_argument("qid", type=int)
+    a.add_argument("text")
     sub.add_parser("watch")
     for name in ("approve", "resolve"):
         sub.add_parser(name).add_argument("task")
@@ -552,6 +773,13 @@ def main() -> None:
         status()
     elif args.cmd == "usage":
         usage()
+    elif args.cmd == "pending":
+        pending_json()
+    elif args.cmd == "answer":
+        answer(args.qid, args.text)
+    elif args.cmd == "ask":
+        n = ask_open_questions() + ask_reviews()
+        print(f"\n{n} answered." if n else "\nNothing open, or nothing answered.")
     elif args.cmd == "watch":
         watch()
     elif args.cmd == "approve":
@@ -561,8 +789,9 @@ def main() -> None:
     elif args.cmd == "resolve":
         resolve(args.task)
     else:
-        global WAIT_ON_LIMIT
+        global WAIT_ON_LIMIT, ASK
         WAIT_ON_LIMIT = args.wait_on_limit
+        ASK = not args.no_ask
         if args.watch_pane:
             open_watch_pane()
         if args.cmd == "go":

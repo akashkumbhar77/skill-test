@@ -24,7 +24,11 @@
       "Bash(make setup)",
       "Bash(.venv/bin/pytest:*)",
       "Bash(.venv/bin/ruff:*)",
-      "Bash(.venv/bin/mypy:*)"
+      "Bash(.venv/bin/mypy:*)",
+      "Bash(python3 scripts/run_pipeline.py:*)",
+      "Bash(python3 scripts/set_profile.py:*)",
+      "Bash(python3 scripts/scope_tools.py:*)",
+      "Bash(tail -n 25 .sdlc/logs/live.log)"
     ],
     "deny": [
       "Read(./.env)",

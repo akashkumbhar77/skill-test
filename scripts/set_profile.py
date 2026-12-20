@@ -63,7 +63,7 @@ PROFILES = {
                    "verify_trivial": "true", "advisor": "on", "advisor_max_per_feature": "5"},
     },
 }
-PIPELINE_SKILLS = ["plan-feature", "build-task", "review-feature", "lead-triage", "advise"]
+PIPELINE_SKILLS = ["plan-feature", "build-task", "review-feature", "lead-triage", "advise", "sdlc"]
 
 
 def set_front(path: Path, model: str, effort: str | None) -> None:

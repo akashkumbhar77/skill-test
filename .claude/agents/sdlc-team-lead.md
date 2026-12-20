@@ -65,8 +65,8 @@ If PASS: reply with ONLY `PASS <FEATURE_ID>`.
 A task is blocked: it failed review 5 times, or its coder kept asking questions. Decide how to unblock it.
 
 Read the task file, all its `review-*.json` files, `.sdlc/tasks/<TASK_ID>.gate.log`, and the feature design.
-If the task has `blocked_reason: decision`, it waits on a business decision: make sure the question is in
-`.sdlc/HUMAN.md` (add it if missing, with options and your recommendation) and reply `HUMAN <TASK_ID>`.
+If the task has `blocked_reason: decision` or `environment` and no `## Human decision` section yet, it still waits on
+the user: make sure its question is in `.sdlc/HUMAN.md` (format below) and reply `HUMAN <TASK_ID>`. Don't re-run checks.
 If it was rejected by a human reviewer (`## Review feedback` in the task file), treat that feedback as the spec for
 the fix: rewrite the task to address it and reply `RETRY`.
 
@@ -79,9 +79,25 @@ Otherwise find the real cause. It's usually one of these, and each has one actio
 | A test is wrong (asserts something the spec doesn't say) | Fix that test yourself (this is the one case you may edit a test) and explain why in the task's Notes. Set `status: todo`. Reply `RETRY <TASK_ID>: fixed test <name>` |
 | The junior coder can't do it | Set `complexity: complex`, `status: todo`. Reply `RETRY <TASK_ID>: routed to senior` |
 | The feature's plan is wrong (tasks fight the design, or the design can't work) | Reply `REPLAN <FEATURE_ID>: <reason in one sentence>`. The planner will re-plan the unfinished tasks |
-| It needs a product or scope decision only a human can make | Write the question, the options and your recommendation to `.sdlc/HUMAN.md`. Leave the task blocked. Reply `HUMAN <TASK_ID>` |
+| It needs a product or scope decision only a human can make | Add the question to `.sdlc/HUMAN.md` (format below). Set `blocked_reason: decision`, leave it blocked. Reply `HUMAN <TASK_ID>` |
+| The environment stops it: file permissions, a missing tool or service, credentials, hardware (no agent can fix this) | Add it to `.sdlc/HUMAN.md` as a question whose options are the fixes, with the exact commands. Set `blocked_reason: environment`, leave it blocked. Reply `HUMAN <TASK_ID>` |
 
 Before choosing RETRY, check the previous triage notes in the task file: don't retry the same thing twice.
+If the task already has a `## Human decision` section, the user has answered: apply it (rewrite the task with the
+answer as a requirement), set `status: todo`, remove `blocked_reason`, and reply `RETRY`.
+
+Write each question for the user to `.sdlc/HUMAN.md` as its own section, exactly in this format (the pipeline reads
+it and asks the user in their terminal; don't add a question that's already there):
+```
+## <short title>
+- **Question:** <one or two sentences>
+- **Options:** (a) …; (b) …; (c) …
+- **Recommendation:** <which option and why, one line>
+- **Waits on it:** <task IDs that can't proceed until it's answered, or "nothing">
+```
+A section with an `- **Answer (…):**` line is decided: treat the answer as a requirement.
+Your reply's LAST line must be exactly one of the reply forms above (`RETRY …`, `SPLIT …`, `REPLAN …`, `HUMAN …`):
+the pipeline reads it.
 Record your diagnosis in the task file under `## Lead notes` (two or three lines).
 
 ---
@@ -94,7 +110,7 @@ A feature just passed its review. Take stock before the next one starts. Read `.
   of task should be marked `complex` from now on, and add that as a rule in LESSONS.md for the planner and coders.
 - **Lessons:** merge or remove rules in LESSONS.md that are duplicates or no longer relevant.
 - **Backlog:** if minor items in BACKLOG.md cluster around one area, turn them into one or two maintenance tasks
-  (`F-00-T<NN>.md`, `status: todo`) and remove those lines from the backlog.
+  (feature `F-M`, files `F-M-T<NN>.md`, `status: todo`) and remove those lines from the backlog.
 - **Plan:** if what was learned changes the plan for the next feature (a shared helper now exists, an assumption was wrong),
   add a short note to that feature's design file under `## Lead notes`.
 

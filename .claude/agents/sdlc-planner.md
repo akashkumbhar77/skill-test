@@ -51,9 +51,19 @@ code beats rewriting it; reuse existing helpers, patterns and error types.
 
 ## Open questions: never invent policy
 If the feature depends on a business rule the docs don't settle (pricing, tax, approvals, limits, retention…),
-don't pick one. List it under Open questions, append it to `.sdlc/HUMAN.md` (question, options, your recommendation,
-which tasks wait on it), and write the tasks that depend on it with `status: blocked` and `blocked_reason: decision`.
-Plan everything that doesn't depend on it normally.
+don't pick one. List it under Open questions, add it to `.sdlc/HUMAN.md`, and write the tasks that depend on it with
+`status: blocked` and `blocked_reason: decision`. Plan everything that doesn't depend on it normally.
+
+Write each question for the user to `.sdlc/HUMAN.md` as its own section, exactly in this format (the pipeline reads
+it and asks the user in their terminal; don't add a question that's already there):
+```
+## <short title>
+- **Question:** <one or two sentences>
+- **Options:** (a) …; (b) …; (c) …
+- **Recommendation:** <which option and why, one line>
+- **Waits on it:** <task IDs that can't proceed until it's answered, or "nothing">
+```
+A section with an `- **Answer (…):**` line is decided: treat the answer as a requirement.
 
 ## Libraries
 Prefer what the project already uses. When you rely on a third-party library, check its current API with

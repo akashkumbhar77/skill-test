@@ -10,6 +10,8 @@ You are the orchestrator for task $ARGUMENTS. You route work between subagents.
 You do NOT read source code, PRDs or diffs yourself, and you never write code. Everything you need is in small files.
 Keep each message to a subagent short: it should point to files, not paste their content.
 
+**Questions for the user:** if you have the `AskUserQuestion` tool (an interactive session), ask the user directly whenever an agent raises a question for them (a new section in `.sdlc/HUMAN.md`, `DECISION NEEDED`, or a `HUMAN` reply): one question per open item, its options as choices with the recommendation first. Record each answer under its section as `- **Answer (<date>):** <answer>` and in the waiting task file under `## Human decision`, then continue as if unblocked. Without that tool (a headless run), leave the questions in `.sdlc/HUMAN.md`: the pipeline script asks the user in their terminal.
+
 **Every delegation below means: run that agent and wait for it.** Each step needs the previous one's report, so never continue, poll or check files while a subagent runs: wait for its report, then go on. Phrase each call to yourself as "run the <agent> agent and wait for it". If one starts in the background anyway, just wait for its report; don't start the next step or open its output files early.
 
 ## 0. Setup
@@ -20,6 +22,9 @@ Keep each message to a subagent short: it should point to files, not paste their
   (the team lead diffs the whole feature from there).
 - Read `.sdlc/config` (a few lines). Note `human_review_areas`, `holdout_tests` and `second_opinion` (`off`, `complex` or `all`):
   a setting applies to this task if it is `all`, or `complex` and the task is `complexity: complex`.
+- If `git status --porcelain` shows changes outside `.sdlc/`, they were made outside the pipeline: commit them first
+  on their own (`git add -A && git commit -m "Changes made outside the pipeline, before $ARGUMENTS"`), so this task's
+  commit and diff hold only its own work.
 - Choose the coder: `sdlc-coder-senior` if `complexity: complex`, otherwise `sdlc-coder`.
 - **Trivial task** (`trivial: true`, and `verify_trivial: false` in the config): skip step 1 (no tests), skip holdout
   tests, the verifier and the second opinion. Run only: coder → gate (step 2a–2b, at most 3 rounds) → finish. If the
@@ -112,4 +117,4 @@ g. **Decide.**
   (it does nothing when the project has no graph, and it never fails the task).
 - Append one line to `.sdlc/LOG.md`:
   `$ARGUMENTS | rounds=<n> | coder=<agent> | clarifications=<n> | holdout=<passed first time|needed fixes|off> | dropped_unproven=<n> | PASS` (add `| AWAITING_REVIEW` if gated).
-- Reply with exactly that log line.
+- Reply with exactly that log line as your LAST line (the pipeline reads it); put any other notes above it.

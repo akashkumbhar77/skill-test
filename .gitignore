@@ -19,3 +19,10 @@ build/
 .claude/skills/sdlc-agent-team/
 # local record used by scope_tools.py undo
 .sdlc/tools-scope.json
+
+.sdlc/tasks/*.gate.log
+.sdlc/tasks/*.base
+.sdlc/tasks/*.triages
+.sdlc/tasks/*.human
+.sdlc/advice/*.count
+.sdlc/advice/*.requested
