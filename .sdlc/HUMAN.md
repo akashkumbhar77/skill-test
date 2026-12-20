@@ -9,6 +9,7 @@
 - **Recommendation:** (a), or (b) if the PRD and architecture files are protected on purpose.
 - **Then:** run `python3 scripts/run_pipeline.py resolve F-00-T02`, then `go` or `build`.
 - **Waits on it:** F-00-T02, and so the F-00 review.
+- Answer : a
 
 ## F-00: browser go/no-go (human-verified, after F-00-T02)
 - **Question:** does NumPy import in the browser, and does 500x500 reach at least 15 gen/s with rendering?
