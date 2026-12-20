@@ -1,0 +1,41 @@
+[project]
+name = "neonlife"
+version = "0.1.0"
+description = "A Conway's Game of Life sandbox"
+requires-python = ">=3.12"
+dependencies = ["numpy", "pygame-ce"]
+
+[project.optional-dependencies]
+dev = ["hypothesis", "mypy", "pytest", "pytest-cov", "ruff"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["neonlife*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = [".claude", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["neonlife", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["neonlife"]
+omit = ["neonlife/render.py", "neonlife/ui.py", "neonlife/input.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true

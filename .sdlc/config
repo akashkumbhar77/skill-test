@@ -1,0 +1,41 @@
+# SDLC pipeline settings. The orchestrator reads this at the start of every task.
+# Switch all cost settings at once with: python3 scripts/set_profile.py lean|standard|thorough
+# (lean = Pro plan, standard = Max 5x, thorough = Max 20x or API budget)
+profile: lean
+
+# Permission mode for the sessions run_pipeline.py starts. Headless runs can't answer prompts, so a command that
+# isn't pre-approved simply fails in acceptEdits. "auto" lets a safety classifier approve routine actions and block
+# risky ones (deploys, force pushes, data sent outside); deny rules in .claude/settings.json always still apply.
+permission_mode: auto
+
+# Model for the per-task orchestrator sessions that run_pipeline.py starts (it only routes work).
+orchestrator_model: sonnet
+
+# Run a team-lead checkpoint after every Nth feature that passes review.
+checkpoint_every: 3
+
+# Trivial tasks (config, scaffolding, renames, docs; no behavior) skip the test author and verifier: gate only.
+# Set true to review them anyway.
+verify_trivial: false
+
+# Opus advisor: called only when Sonnet/Haiku agents fall behind (senior coder fails review, a review dispute,
+# repeated clarifications, a re-plan, a second failed triage or feature review). It only diagnoses and suggests;
+# the regular agents apply its advice. Cap per feature keeps a Pro usage window safe.
+advisor: on
+advisor_max_per_feature: 2
+
+# Areas where a human must approve a task after the verifier passes (the task waits as awaiting_review).
+# The planner tags each task with the areas it touches. Examples: financial, auth, sync, recovery, migrations, security.
+# Empty = no human gate. Setup fills this from the project's own rules when they require human review.
+human_review_areas: []
+
+# Extra tests written from the spec AFTER the code passes, by an agent that never saw the code.
+# The coder can't tailor code to tests it never saw. Values: complex | all | off
+holdout_tests: off
+
+# Second review by a different model family (needs the Codex plugin for Claude Code and a ChatGPT/OpenAI account).
+# Runs only after the Claude verifier passes. Values: off | complex | all
+second_opinion: off
+
+# Rules learned from repeated review findings, read by coders and verifiers. Max lines kept.
+lessons_max_lines: 30

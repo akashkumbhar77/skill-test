@@ -1,0 +1,52 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make check)",
+      "Bash(make test:*)",
+      "Bash(git diff:*)",
+      "Bash(git status:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(pytest:*)",
+      "Bash(graphify query:*)",
+      "Bash(graphify def:*)",
+      "Bash(graphify callers:*)",
+      "Bash(graphify callees:*)",
+      "Bash(graphify importers:*)",
+      "Bash(graphify tests:*)",
+      "Bash(graphify outline:*)",
+      "Bash(graphify explain:*)",
+      "Bash(graphify path:*)",
+      "Bash(bash scripts/refresh_graph.sh)",
+      "Bash(ctx7 library:*)",
+      "Bash(ctx7 docs:*)",
+      "Bash(make setup)",
+      "Bash(.venv/bin/pytest:*)",
+      "Bash(.venv/bin/ruff:*)",
+      "Bash(.venv/bin/mypy:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(git push:*)"
+    ]
+  },
+  "hooks": {
+    "SubagentStop": [
+      {
+        "matcher": "^(sdlc-coder|sdlc-coder-senior)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/coder_gate.py\"",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "pyright-lsp@claude-plugins-official": true
+  }
+}
