@@ -17,3 +17,5 @@ build/
 .claude/settings.local.json
 # the setup skill itself, not part of the project
 .claude/skills/sdlc-agent-team/
+# local record used by scope_tools.py undo
+.sdlc/tools-scope.json
